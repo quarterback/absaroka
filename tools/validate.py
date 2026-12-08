@@ -23,6 +23,15 @@ PLACE_TYPES = {"city", "unincorporated"}
 CLASS_FLOORS = {"first": 15000, "second": 2000, "third": 0}
 
 
+def place_for_zip4(data, zip_code, add_on):
+    """The place a ZIP+4 names, or None (a reserved add-on, or one no place uses)."""
+    for p in data["places"]:
+        low, high = p.get("zip4", {}).get(zip_code, (None, None))
+        if low and low <= add_on <= high:
+            return p["id"]
+    return None
+
+
 def problems(data, real_names=None):
     out = []
     if real_names is None:
@@ -117,6 +126,24 @@ def problems(data, real_names=None):
             if f"{n:05d}" not in used_zips:
                 out.append(f"{c['id']}: ZIP {n:05d} serves no place")
 
+    # ZIP+4: a range for every ZIP a place uses, inside 0001 to below the reserved block, and no two
+    # places sharing a ZIP with overlapping ranges, so a ZIP+4 names one place.
+    reserved = state.get("zip4", {}).get("reserved", ["9000", "9999"])
+    ranges = {}
+    for p in data["places"]:
+        z4 = p.get("zip4", {})
+        if set(z4) != set(p["zips"]):
+            out.append(f"{p['id']}: ZIP+4 ranges {sorted(z4)} do not match its ZIPs {p['zips']}")
+        for z, (low, high) in z4.items():
+            if not (re.fullmatch(r"\d{4}", low) and re.fullmatch(r"\d{4}", high) and "0001" <= low <= high < reserved[0]):
+                out.append(f"{p['id']}: ZIP+4 range {z}-{low} to {high} is not within 0001-{int(reserved[0]) - 1:04d}")
+            ranges.setdefault(z, []).append((low, high, p["id"]))
+    for z, rs in ranges.items():
+        rs.sort()
+        for (l1, h1, a), (l2, h2, b) in zip(rs, rs[1:]):
+            if l2 <= h1:
+                out.append(f"ZIP {z}: ZIP+4 ranges of {a} ({l1}-{h1}) and {b} ({l2}-{h2}) overlap")
+
     agency_ids = set()
     for a in data["agencies"]:
         if a["id"] in agency_ids:
@@ -128,6 +155,8 @@ def problems(data, real_names=None):
             out.append(f"{a['id']}: address place {a['address']['place']} does not exist")
         elif a["address"]["zip"] not in place["zips"]:
             out.append(f"{a['id']}: ZIP {a['address']['zip']} is not a ZIP of {place['id']}")
+        elif "zip4" in a["address"] and place_for_zip4(data, a["address"]["zip"], a["address"]["zip4"]) != place["id"]:
+            out.append(f"{a['id']}: ZIP+4 {a['address']['zip']}-{a['address']['zip4']} is not in {place['id']}")
     return out
 
 

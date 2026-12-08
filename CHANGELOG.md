@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — December 8, 2026
+
+ZIP+4, so an address names its place even where places share a ZIP code.
+
+- Every place has a `zip4` map: for each of its ZIP codes, the range of ZIP+4 add-ons that belong to it. Ranges are blocks of 100 within 0001–8999, at least one block per place and the rest by population. No two places sharing a ZIP code overlap.
+- Add-ons 9000–9999 are reserved for PO boxes and firms and name no place (`state.zip4.reserved`).
+- The three agencies' addresses carry a ZIP+4.
+- The validator checks the ranges; `tools/validate.py` has `place_for_zip4()` for lookups.
+
+Unchanged: every other value in the file, byte for byte. Projects pinned to 0.2.0 can move to 0.3.0 without any change in what they generate.
+
 ## 0.2.0 — December 8, 2026
 
 Absaroka at the scale of Kansas.

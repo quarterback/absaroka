@@ -9,7 +9,7 @@ All records built from this data are synthetic. The naming rule, and why the ZIP
 | Project | What it takes from here |
 | --- | --- |
 | Project Six (SNAP error rates) | Four training counties and their SNAP offices, street names, area code |
-| Absaroka Business Exchange | Counties, cities, agencies, ZIP-to-jurisdiction lookup |
+| Absaroka Business Exchange | Counties, cities, agencies, ZIP and ZIP+4 to jurisdiction lookup |
 
 ## The state
 
@@ -29,13 +29,15 @@ As in Kansas, every incorporated place is a city, and a city's class follows its
 
 There are far more places than ZIP codes. The state's two ZIP prefixes, 578 and 579, allow fewer than 200 ZIP codes, so most rural counties have one ZIP code and up to 11 places share it. A ZIP code always stays inside one county, so it identifies the county. It does not identify the city: two businesses with the same ZIP code can answer to different city governments, or to none if they sit in an unincorporated area. Finding the right local authority takes the place as well as the ZIP code.
 
+ZIP+4 fixes that. Within every ZIP code it uses, each place has its own range of ZIP+4 add-on numbers, so a full ZIP+4 such as `57805-8812` names exactly one place. The ranges come in blocks of 100 within 0001–8999: every place gets at least one block, and the rest are shared out by population. Add-ons 9000–9999 are left for PO boxes and firms and name no place. A five-digit ZIP alone still needs the place to go with it.
+
 ## The data
 
 Everything is in [`absaroka.json`](absaroka.json), one record per line.
 
 - **state**: name, postal code `AB`, capital, population, size, ZIP prefixes, area code `238`, the substitute area codes if 238 is ever assigned, the `555-0100` to `555-0199` range kept for example numbers in documentation, and the city class thresholds.
 - **counties**: id, name, county seat, position on a 7 by 15 grid (row 0 is the north edge, column 0 the west), ZIP block, population and county SNAP office.
-- **places**: id, name, county, `city` or `unincorporated`, class for cities, population, ZIP codes, local phone exchange and position in miles from the state's northwest corner.
+- **places**: id, name, county, `city` or `unincorporated`, class for cities, population, ZIP codes, ZIP+4 add-on range within each ZIP (`zip4`), local phone exchange and position in miles from the state's northwest corner.
 - **agencies**: the Department of Human Services, the Secretary of State and the Department of Revenue, all in Kettle Butte.
 - **streets**: street names and suffixes for synthetic addresses.
 
@@ -75,4 +77,4 @@ python3 tools/validate.py
 python3 tests/test_validate.py
 ```
 
-The validator checks that every ZIP code uses a state prefix, falls in its county's block and serves at least one place; that the blocks don't overlap; that every phone number uses area code 238 and every place has its own exchange; that each city's class fits its population; that no name matches a real place; and that every reference resolves. The tests also check that the file matches the build and that the facts Project Six uses haven't changed.
+The validator checks that every ZIP code uses a state prefix, falls in its county's block and serves at least one place; that the blocks don't overlap; that every place has a ZIP+4 range in each of its ZIP codes and no two places' ranges overlap; that every phone number uses area code 238 and every place has its own exchange; that each city's class fits its population; that no name matches a real place; and that every reference resolves. The tests also check that the file matches the build and that the facts Project Six uses haven't changed.

@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "absaroka.json"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 SEED = "absaroka-geography-0.2"
 
 ROWS, COLS = 7, 15                 # counties sit on a 7 x 15 grid, west to east
@@ -65,11 +65,11 @@ FIXED_PLACES = [
 CAPITAL = "kettle-butte"
 AGENCIES = [
     {"id": "dhs", "name": "Absaroka Department of Human Services", "short_name": "Absaroka DHS",
-     "address": {"line1": "400 Granary Street", "place": "kettle-butte", "zip": "57801"}, "phone": "(238) 642-5000"},
+     "address": {"line1": "400 Granary Street", "place": "kettle-butte", "zip": "57801", "zip4": "0400"}, "phone": "(238) 642-5000"},
     {"id": "sos", "name": "Absaroka Secretary of State", "short_name": "Secretary of State",
-     "address": {"line1": "State Capitol, 100 Capitol Avenue", "place": "kettle-butte", "zip": "57801"}, "phone": "(238) 642-3000"},
+     "address": {"line1": "State Capitol, 100 Capitol Avenue", "place": "kettle-butte", "zip": "57801", "zip4": "0100"}, "phone": "(238) 642-3000"},
     {"id": "dor", "name": "Absaroka Department of Revenue", "short_name": "Department of Revenue",
-     "address": {"line1": "220 Railroad Avenue", "place": "kettle-butte", "zip": "57801"}, "phone": "(238) 642-4000"},
+     "address": {"line1": "220 Railroad Avenue", "place": "kettle-butte", "zip": "57801", "zip4": "0220"}, "phone": "(238) 642-4000"},
 ]
 STREETS = {
     "names": ["Juniper", "Coulee", "Railroad", "Sage", "Meadowlark", "Buffalo Grass", "Prairie", "Ash", "Butte View", "Granary"],
@@ -197,6 +197,35 @@ def free_zip_segments(fixed_ranges):
             segments.append(run)
         run = []
     return segments
+
+
+ZIP4_BLOCK = 100
+ZIP4_BLOCKS = 90            # 0001-8999
+ZIP4_RESERVED = ("9000", "9999")
+
+
+def assign_zip4(places):
+    by_zip = {}
+    for p in places:
+        p["zip4"] = {}
+        for z in p["zips"]:
+            by_zip.setdefault(z, []).append(p)
+    for z in sorted(by_zip):
+        here = sorted(by_zip[z], key=lambda p: (-p["population"], p["id"]))
+        spare = ZIP4_BLOCKS - len(here)
+        total = sum(max(p["population"], 1) for p in here)
+        shares = [spare * max(p["population"], 1) / total for p in here]
+        blocks = [1 + int(x) for x in shares]
+        # Largest remainder, so the blocks add up to exactly 90.
+        order = sorted(range(len(here)), key=lambda i: (-(shares[i] - int(shares[i])), i))
+        for i in order[:ZIP4_BLOCKS - sum(blocks)]:
+            blocks[i] += 1
+        start = 0
+        for p, n in zip(here, blocks):
+            low = max(1, start * ZIP4_BLOCK)
+            high = (start + n) * ZIP4_BLOCK - 1
+            p["zip4"][z] = [f"{low:04d}", f"{high:04d}"]
+            start += n
 
 
 def build():
@@ -357,6 +386,12 @@ def build():
         if not p["phone_exchange"]:
             p["phone_exchange"] = pool.pop()
 
+    # ZIP+4: many places share a ZIP code, so each place gets its own add-on ranges inside every
+    # ZIP it uses. An address's ZIP+4 then names exactly one place. 0001-8999 is divided in blocks of
+    # 100, at least one block per place and the rest by population; 9000-9999 is left for PO boxes
+    # and firm add-ons, which name no place. No randomness, so nothing else in the build changes.
+    assign_zip4(places)
+
     # County records.
     place_by_id = {p["id"]: p for p in places}
     out_counties = []
@@ -382,6 +417,9 @@ def build():
             "population": sum(c["population"] for c in out_counties),
             "size_miles": [COLS * CELL_MILES[0], ROWS * CELL_MILES[1]],
             "zip_prefixes": list(ZIP_PREFIXES),
+            "zip4": {"note": "Each place has its own ZIP+4 add-on ranges within every ZIP it uses, so a ZIP+4 names one place. "
+                             "Add-ons 9000-9999 are reserved for PO boxes and firms and name no place.",
+                     "reserved": list(ZIP4_RESERVED)},
             "area_codes": [AREA_CODE],
             "substitute_area_codes": ["258", "259"],
             "example_phone_range": ["555-0100", "555-0199"],

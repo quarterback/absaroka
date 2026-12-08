@@ -36,6 +36,26 @@ class PublishedData(unittest.TestCase):
         result = subprocess.run([sys.executable, str(ROOT / "tools" / "build.py"), "--check"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_zip4_names_one_place(self):
+        shared = {}
+        for p in DATA["places"]:
+            for z in p["zips"]:
+                shared.setdefault(z, []).append(p["id"])
+        z, ids = max(shared.items(), key=lambda kv: len(kv[1]))
+        self.assertGreater(len(ids), 5)
+        for pid in ids:          # every place in the busiest shared ZIP is found from its own add-on range
+            low, high = place(DATA, pid)["zip4"][z]
+            self.assertEqual(validate.place_for_zip4(DATA, z, low), pid)
+            self.assertEqual(validate.place_for_zip4(DATA, z, high), pid)
+        self.assertIsNone(validate.place_for_zip4(DATA, z, "9500"))     # reserved: PO boxes and firms
+
+    def test_overlapping_zip4_is_caught(self):
+        data = copy.deepcopy(DATA)
+        z = place(data, "two-forks")["zips"][0]
+        other = next(p for p in data["places"] if z in p["zips"] and p["id"] != "two-forks")
+        place(data, "two-forks")["zip4"][z] = list(other["zip4"][z])
+        self.assertTrue(any("overlap" in m for m in validate.problems(data)))
+
     def test_scale(self):
         cities = [p for p in DATA["places"] if p["type"] == "city"]
         self.assertEqual(len(DATA["counties"]), 105)
