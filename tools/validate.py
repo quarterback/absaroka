@@ -4,21 +4,29 @@
 
 Exits non-zero and lists every problem found. Checks that ids are unique and
 references resolve, that every ZIP uses a state prefix and falls in its county's
-block, that county ZIP blocks do not overlap, and that every phone number uses
-the state's area code.
+block, that county ZIP blocks do not overlap, that every ZIP in a block serves at
+least one place, that every phone number uses the state's area code, that each
+place has its own phone exchange, that each city's class fits its population, and
+that no county or place shares a name with a real place in data/real-place-names.txt.
+Many places may share a ZIP code; a ZIP code never crosses a county line.
 """
 import json
 import re
 import sys
 from pathlib import Path
 
-DEFAULT = Path(__file__).resolve().parent.parent / "absaroka.json"
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT = ROOT / "absaroka.json"
+REAL_NAMES = ROOT / "data" / "real-place-names.txt"
 PHONE = re.compile(r"^\((\d{3})\) (\d{3})-(\d{4})$")
-PLACE_TYPES = {"city", "town", "unincorporated"}
+PLACE_TYPES = {"city", "unincorporated"}
+CLASS_FLOORS = {"first": 15000, "second": 2000, "third": 0}
 
 
-def problems(data):
+def problems(data, real_names=None):
     out = []
+    if real_names is None:
+        real_names = set(REAL_NAMES.read_text().split("\n")) if REAL_NAMES.exists() else set()
     state = data["state"]
     prefixes = set(state["zip_prefixes"])
     area_codes = set(state["area_codes"])
@@ -58,6 +66,8 @@ def problems(data):
             out.append(f"{c['id']}: seat {c['seat']} is not a place")
         elif seat["county"] != c["id"]:
             out.append(f"{c['id']}: seat {c['seat']} lies in {seat['county']}")
+        elif seat["type"] != "city":
+            out.append(f"{c['id']}: seat {c['seat']} is not a city")
         office = c["snap_office"]
         check_phone(office["phone"], c["id"] + " snap_office")
         if not (low <= office["zip"] <= high):
@@ -69,7 +79,7 @@ def problems(data):
         if low <= high:
             out.append(f"ZIP blocks of {a} and {b} overlap")
 
-    seen_zips = {}
+    used_zips, exchanges, names = set(), {}, {}
     for p in data["places"]:
         county = counties.get(p["county"])
         if not county:
@@ -77,14 +87,35 @@ def problems(data):
             continue
         if p["type"] not in PLACE_TYPES:
             out.append(f"{p['id']}: type {p['type']} is not one of {sorted(PLACE_TYPES)}")
+        if p["type"] == "city":
+            floors = sorted(CLASS_FLOORS.items(), key=lambda kv: -kv[1])
+            expected = next(k for k, floor in floors if p["population"] >= floor)
+            if p.get("class") != expected:
+                out.append(f"{p['id']}: class {p.get('class')} does not fit population {p['population']}")
+        if not p["zips"]:
+            out.append(f"{p['id']}: has no ZIP code")
         low, high = county["zip_range"]
         for z in p["zips"]:
             check_zip(z, p["id"])
             if not (low <= z <= high):
                 out.append(f"{p['id']}: ZIP {z} is outside {county['id']} block {low}-{high}")
-            if z in seen_zips:
-                out.append(f"{p['id']}: ZIP {z} is already used by {seen_zips[z]}")
-            seen_zips[z] = p["id"]
+            used_zips.add(z)
+        ex = p.get("phone_exchange")
+        if ex in exchanges:
+            out.append(f"{p['id']}: phone exchange {ex} is already used by {exchanges[ex]}")
+        exchanges[ex] = p["id"]
+        if p["name"].lower() in names:
+            out.append(f"{p['id']}: name {p['name']} is already used by {names[p['name'].lower()]}")
+        names[p["name"].lower()] = p["id"]
+        if p["name"].lower() in real_names:
+            out.append(f"{p['id']}: {p['name']} is the name of a real place")
+    for c in data["counties"]:
+        base = c["name"].removesuffix(" County").lower()
+        if base in real_names:
+            out.append(f"{c['id']}: {c['name']} is the name of a real county or place")
+        for n in range(int(c["zip_range"][0]), int(c["zip_range"][1]) + 1):
+            if f"{n:05d}" not in used_zips:
+                out.append(f"{c['id']}: ZIP {n:05d} serves no place")
 
     agency_ids = set()
     for a in data["agencies"]:
