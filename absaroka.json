@@ -1,0 +1,79 @@
+{
+  "version": "0.1.0",
+  "state": {
+    "name": "Absaroka",
+    "postal_code": "AB",
+    "capital": "kettle-butte",
+    "zip_prefixes": ["578", "579"],
+    "area_codes": ["238"],
+    "substitute_area_codes": ["258", "259"],
+    "example_phone_range": ["555-0100", "555-0199"]
+  },
+  "counties": [
+    {
+      "id": "kettle-butte-county",
+      "name": "Kettle Butte County",
+      "seat": "kettle-butte",
+      "zip_range": ["57800", "57809"],
+      "snap_office": {"name": "Kettle Butte County Office", "town": "Kettle Butte", "zip": "57802", "phone": "(238) 642-1100"}
+    },
+    {
+      "id": "halvorsen-county",
+      "name": "Halvorsen County",
+      "seat": "halvorsen",
+      "zip_range": ["57810", "57899"],
+      "snap_office": {"name": "Halvorsen County Office", "town": "Halvorsen", "zip": "57814", "phone": "(238) 718-2200"}
+    },
+    {
+      "id": "sandcreek-county",
+      "name": "Sandcreek County",
+      "seat": "sandcreek",
+      "zip_range": ["57900", "57929"],
+      "snap_office": {"name": "Sandcreek County Office", "town": "Sandcreek", "zip": "57906", "phone": "(238) 455-3300"}
+    },
+    {
+      "id": "coldwater-gap-county",
+      "name": "Coldwater Gap County",
+      "seat": "coldwater-gap",
+      "zip_range": ["57930", "57999"],
+      "snap_office": {"name": "Coldwater Gap County Office", "town": "Coldwater Gap", "zip": "57931", "phone": "(238) 829-4400"}
+    }
+  ],
+  "places": [
+    {"id": "kettle-butte", "name": "Kettle Butte", "county": "kettle-butte-county", "type": "city", "zips": ["57801", "57802"], "phone_exchange": "642"},
+    {"id": "two-forks", "name": "Two Forks", "county": "kettle-butte-county", "type": "unincorporated", "zips": ["57807"], "phone_exchange": "644"},
+    {"id": "halvorsen", "name": "Halvorsen", "county": "halvorsen-county", "type": "city", "zips": ["57814"], "phone_exchange": "718"},
+    {"id": "meridian-bench", "name": "Meridian Bench", "county": "halvorsen-county", "type": "town", "zips": ["57841"], "phone_exchange": "723"},
+    {"id": "sandcreek", "name": "Sandcreek", "county": "sandcreek-county", "type": "city", "zips": ["57906"], "phone_exchange": "455"},
+    {"id": "cedar-draw", "name": "Cedar Draw", "county": "sandcreek-county", "type": "unincorporated", "zips": ["57918"], "phone_exchange": "461"},
+    {"id": "coldwater-gap", "name": "Coldwater Gap", "county": "coldwater-gap-county", "type": "city", "zips": ["57931"], "phone_exchange": "829"},
+    {"id": "antler-ridge", "name": "Antler Ridge", "county": "coldwater-gap-county", "type": "unincorporated", "zips": ["57952"], "phone_exchange": "836"}
+  ],
+  "agencies": [
+    {
+      "id": "dhs",
+      "name": "Absaroka Department of Human Services",
+      "short_name": "Absaroka DHS",
+      "address": {"line1": "400 Granary Street", "place": "kettle-butte", "zip": "57801"},
+      "phone": "(238) 642-5000"
+    },
+    {
+      "id": "sos",
+      "name": "Absaroka Secretary of State",
+      "short_name": "Secretary of State",
+      "address": {"line1": "State Capitol, 100 Capitol Avenue", "place": "kettle-butte", "zip": "57801"},
+      "phone": "(238) 642-3000"
+    },
+    {
+      "id": "dor",
+      "name": "Absaroka Department of Revenue",
+      "short_name": "Department of Revenue",
+      "address": {"line1": "220 Railroad Avenue", "place": "kettle-butte", "zip": "57801"},
+      "phone": "(238) 642-4000"
+    }
+  ],
+  "streets": {
+    "names": ["Juniper", "Coulee", "Railroad", "Sage", "Meadowlark", "Buffalo Grass", "Prairie", "Ash", "Butte View", "Granary"],
+    "suffixes": ["Street", "Avenue", "Road", "Lane", "Drive"]
+  }
+}
